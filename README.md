@@ -47,6 +47,8 @@ AWS_REGION=us-east-1
 AWS_ACCESS_KEY_ID=your_aws_access_key
 AWS_SECRET_ACCESS_KEY=your_aws_secret_key
 REDIS_URL=redis://localhost:6379
+# Postgres stores LangGraph checkpoints (paused-run state). Local: docker compose up -d
+DATABASE_URL=postgresql://resume:resume@localhost:5433/resume_helper
 PORT=5000
 NODE_ENV=development
 FRONTEND_URL=http://localhost:3001

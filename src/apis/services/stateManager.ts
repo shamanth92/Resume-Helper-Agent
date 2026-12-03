@@ -1,9 +1,11 @@
 import { ExecutionState } from "../agentTypes";
 import redis from "../state/redis";
+import { logger } from "../../utils/logger";
 
 export class StateManager {
     private readonly EXECUTION_TTL = 24 * 60 * 60; // 24 hours in seconds (for Redis TTL)
     private readonly KEY_PREFIX = "execution:";
+    private readonly CLAIM_PREFIX = "resume-claim:";
 
     constructor() {
         // No initialization needed - Redis handles persistence
@@ -26,7 +28,7 @@ export class StateManager {
                 updatedAt: new Date(state.updatedAt)
             };
         } catch (error) {
-            console.error(`Error getting state for ${threadId}:`, error);
+            logger.error({ err: error, threadId }, "failed to read execution state");
             return null;
         }
     }
@@ -36,9 +38,23 @@ export class StateManager {
             const key = this.getKey(threadId);
             await redis.setex(key, this.EXECUTION_TTL, JSON.stringify(state));
         } catch (error) {
-            console.error(`Error setting state for ${threadId}:`, error);
+            logger.error({ err: error, threadId }, "failed to write execution state");
             throw error;
         }
+    }
+
+    /**
+     * Atomically claims the right to resume a paused thread (Redis SET NX).
+     * Exactly one concurrent caller gets `true`; everyone else gets `false`,
+     * so a double-submit can never start the graph twice.
+     */
+    async claimResume(threadId: string): Promise<boolean> {
+        const result = await redis.set(`${this.CLAIM_PREFIX}${threadId}`, "1", "EX", this.EXECUTION_TTL, "NX");
+        return result === "OK";
+    }
+
+    async releaseResumeClaim(threadId: string): Promise<void> {
+        await redis.del(`${this.CLAIM_PREFIX}${threadId}`);
     }
 
     async deleteState(threadId: string): Promise<boolean> {
@@ -46,7 +62,7 @@ export class StateManager {
             const result = await redis.del(this.getKey(threadId));
             return result > 0;
         } catch (error) {
-            console.error(`Error deleting state for ${threadId}:`, error);
+            logger.error({ err: error, threadId }, "failed to delete execution state");
             return false;
         }
     }
@@ -54,9 +70,9 @@ export class StateManager {
     async cleanup(): Promise<void> {
         try {
             await redis.quit();
-            console.log("Redis connection closed");
+            logger.info("redis connection closed");
         } catch (error) {
-            console.error("Error closing Redis connection:", error);
+            logger.error({ err: error }, "failed to close redis connection");
         }
     }
 

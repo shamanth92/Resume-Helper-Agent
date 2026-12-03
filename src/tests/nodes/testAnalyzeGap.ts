@@ -1,3 +1,4 @@
+import "dotenv/config"; // must be first: loads .env before other modules read process.env
 import { analyzeGapNode } from '../../nodes/analyzeGapsNode';
 
 async function testAnalyzeGap() {

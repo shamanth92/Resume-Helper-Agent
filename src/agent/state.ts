@@ -1,6 +1,5 @@
 import { StateSchema } from "@langchain/langgraph";
 import * as z from "zod";
-import { StateManager } from "../apis/services/stateManager";
 
 export const ResumeSchema = z.object({
     contact: z.object({
@@ -59,6 +58,21 @@ export const GapAnalysisSchema = z.object({
         experienceAlignment: z.string(),
     })
 
+/**
+ * What the LLM is allowed to write. Titles, companies, durations and education
+ * are deliberately absent: they are copied from the parsed original in code
+ * (see tools/mergeTailoredResume.ts), so the model cannot alter them.
+ * Experience entries refer to the original job by its position (`index`).
+ */
+export const TailorOutputSchema = z.object({
+    summary: z.string(),
+    skills: z.array(z.string()),
+    experience: z.array(z.object({
+        index: z.number().int(),
+        bullets: z.array(z.string()),
+    })),
+});
+
 export const TailoredResumeSchema = z.object({
         summary: z.string(),
         experience: z.array(z.object({
@@ -86,7 +100,5 @@ export const AgentState = new StateSchema({
     selectedJob: JobResultsSchema.optional(),
     tailoredResume: TailoredResumeSchema.optional(),
     gapAnalysis: GapAnalysisSchema.optional(),
-    outputPath: z.string().optional(),
-    threadId: z.string().optional(),
-    stateManager: z.custom<StateManager>().optional(),
+    outputKey: z.string().optional(),
 });

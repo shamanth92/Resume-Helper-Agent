@@ -1,4 +1,5 @@
 import Redis from "ioredis";
+import { logger } from "../../utils/logger";
 
 const redis = new Redis(process.env.REDIS_URL || "redis://localhost:6379", {
     maxRetriesPerRequest: 3,
@@ -16,11 +17,11 @@ const redis = new Redis(process.env.REDIS_URL || "redis://localhost:6379", {
 });
 
 redis.on("error", (err) => {
-    console.error("Redis connection error:", err);
+    logger.error({ err }, "redis connection error");
 });
 
 redis.on("connect", () => {
-    console.log("✅ Connected to Redis");
+    logger.info("connected to redis");
 });
 
 export default redis;

@@ -1,3 +1,4 @@
+import "dotenv/config"; // must be first: loads .env before other modules read process.env
 import { searchJobsNode } from '../../nodes/searchJobsNode';
 import { AgentState } from '../../agent/state';
 
@@ -15,10 +16,11 @@ async function testSearchJobs() {
             jobType: 'Full-time',
             jobLocation: 'Chicago',
             jobResults: undefined,
+            rankedJobs: undefined,
             selectedJob: undefined,
             tailoredResume: undefined,
             gapAnalysis: undefined,
-            outputPath: undefined,
+            outputKey: undefined,
         };
         
         console.log('\n📋 Search Parameters:');

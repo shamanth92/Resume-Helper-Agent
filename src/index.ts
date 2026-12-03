@@ -1,6 +1,4 @@
-import { runGraph } from './agent/runner';
-import * as fs from 'fs';
-import * as path from 'path';
+import "dotenv/config"; // must be first: loads .env before other modules read process.env
 
 async function main() {
     // Load resume from file

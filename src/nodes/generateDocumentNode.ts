@@ -1,44 +1,30 @@
+import type { RunnableConfig } from "@langchain/core/runnables";
+import { getThreadId } from "../agent/runContext";
 import { Packer } from "docx";
 import { buildResumeDocument } from "../tools/buildResumeDocument";
 import { AgentState } from "../agent/state";
-import { S3Client, PutObjectCommand, GetObjectCommand } from "@aws-sdk/client-s3";
-import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-import { config } from "../config/env";
+import { uploadResume } from "../tools/s3Storage";
+import { logger } from "../utils/logger";
 
-export const generateDocumentNode = async (state: typeof AgentState.State) => {
-    console.log("Building resume...")
-    const formattedResume = buildResumeDocument(state.tailoredResume!, state.resumeData!);
+export const generateDocumentNode = async (state: typeof AgentState.State, runConfig?: RunnableConfig) => {
+    const threadId = getThreadId(runConfig);
+    if (!threadId) {
+        throw new Error("Cannot generate document: missing thread id");
+    }
+    if (!state.tailoredResume || !state.resumeData) {
+        throw new Error("Cannot generate document: missing tailored resume or resume data");
+    }
+    if (!state.tailoredResume.summary && state.tailoredResume.experience.length === 0) {
+        throw new Error("Cannot generate document: tailored resume is empty");
+    }
+
+    logger.info({ threadId }, "building resume document")
+    const formattedResume = buildResumeDocument(state.tailoredResume, state.resumeData);
     const buffer = await Packer.toBuffer(formattedResume);
 
-    const s3Client = new S3Client({ region: config.awsRegion! });
-    const key = `resumes/${state.threadId}/tailored_resume.docx`;
+    // Only the S3 key is kept. Signed URLs expire, so the API signs a fresh one on each request.
+    const outputKey = await uploadResume(threadId, buffer);
 
-    await s3Client.send(new PutObjectCommand({
-        Bucket: config.s3Bucket!,
-        Key: key,
-        Body: buffer,
-        ContentType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-    }));
-
-    const downloadUrl = await getSignedUrl(s3Client, new GetObjectCommand({
-        Bucket: config.s3Bucket!,
-        Key: key,
-    }), { expiresIn: 3600 });
-
-    if (state.stateManager && state.threadId) {
-        const currentState = await state.stateManager.getState(state.threadId);
-        if (currentState) {
-            await state.stateManager.setState(state.threadId, {
-                ...currentState,
-                data: {
-                    ...currentState.data,
-                    outputPath: downloadUrl
-                },
-                updatedAt: new Date()
-            });
-        }
-    }
-    
-    console.log("Resume generated successfully")
-    return {}
+    logger.info({ threadId, outputKey }, "resume document uploaded")
+    return { outputKey }
 }

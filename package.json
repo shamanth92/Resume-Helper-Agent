@@ -15,6 +15,11 @@
     "test:gap": "tsx src/tests/nodes/testAnalyzeGap.ts",
     "test:tailor": "tsx src/tests/nodes/testTailorResume.ts",
     "test:docx": "tsx src/tests/utils/testDocx.ts",
+    "test:progress": "tsx src/tests/utils/testProgressReporter.ts",
+    "test:normalize": "tsx src/tests/utils/testNormalizeJobs.ts",
+    "test:logger": "tsx src/tests/utils/testLogger.ts",
+    "test:merge": "tsx src/tests/utils/testMergeTailoredResume.ts",
+    "test:durability": "tsx src/tests/integration/testCheckpointDurability.ts",
     "test:full": "tsx src/tests/integration/testFullGraph.ts",
     "build": "tsc",
     "dev": "tsx src/tests/test.ts"
@@ -24,25 +29,25 @@
     "@aws-sdk/s3-request-presigner": "^3.1004.0",
     "@langchain/core": "^1.1.26",
     "@langchain/langgraph": "^1.1.5",
+    "@langchain/langgraph-checkpoint-postgres": "^1.2.0",
     "@langchain/openai": "^1.2.8",
     "axios": "^1.13.5",
     "cors": "^2.8.6",
     "docx": "^9.6.0",
     "dotenv": "^17.3.1",
     "express": "^5.2.1",
-    "file-saver": "^2.0.5",
     "ioredis": "^5.10.0",
-    "langchain": "^1.2.25",
     "ml-distance": "^4.0.1",
+    "pg": "^8.23.1",
+    "pino": "^9.14.0",
     "zod": "^4.3.6"
   },
   "devDependencies": {
-    "@types/axios": "^0.9.36",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
-    "@types/file-saver": "^2.0.7",
-    "@types/ioredis": "^4.28.10",
     "@types/node": "^25.3.0",
-    "tsx": "^4.21.0"
+    "@types/pg": "^8.23.1",
+    "tsx": "^4.21.0",
+    "typescript": "~5.6.3"
   }
 }

@@ -2,22 +2,7 @@ import { AgentState } from "../agent/state";
 import { interrupt } from "@langchain/langgraph";
 
 export const selectJobNode = async (state: typeof AgentState.State) => {
-    if (state.stateManager && state.threadId) {
-        const currentState = await state.stateManager.getState(state.threadId);
-        if (currentState) {
-            await state.stateManager.setState(state.threadId, {
-                ...currentState,
-                currentNode: "selectJob",
-                status: "waiting_for_input",
-                data: {
-                    ...currentState.data,
-                    rankedJobs: state.rankedJobs
-                },
-                updatedAt: new Date()
-            });
-        }
-    }
-
+    // Pauses the graph. The runner sees the interrupt event and reports "waiting_for_input".
     const humanSelectedJob = interrupt({
         message: "Please select a job to tailor your resume for",
         options: state.rankedJobs?.map((job, i) => ({
@@ -26,28 +11,12 @@ export const selectJobNode = async (state: typeof AgentState.State) => {
         }))
     });
 
-    if (humanSelectedJob === undefined) {
-        return {};
+    const chosenJob = Number.isInteger(humanSelectedJob)
+        ? state.rankedJobs?.[humanSelectedJob - 1]  // Convert back to 0-based for array access
+        : undefined;
+    if (!chosenJob) {
+        throw new Error(`Invalid job selection: ${JSON.stringify(humanSelectedJob)}`);
     }
 
-    // Store selected job in data, but don't override status
-    // Let the next nodes (analyzeGap, tailorResume) set their own statuses
-    if (state.stateManager && state.threadId) {
-        const currentState = await state.stateManager.getState(state.threadId);
-        if (currentState) {
-            await state.stateManager.setState(state.threadId, {
-                ...currentState,
-                currentNode: "selectJob",
-                data: {
-                    ...currentState.data,
-                    selectedJob: state?.rankedJobs?.[humanSelectedJob - 1]
-                },
-                updatedAt: new Date()
-            });
-        }
-    }
-
-    return {
-        selectedJob: state?.rankedJobs?.[humanSelectedJob - 1]  // Convert back to 0-based for array access
-    };
+    return { selectedJob: chosenJob };
 };

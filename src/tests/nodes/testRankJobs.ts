@@ -1,3 +1,4 @@
+import "dotenv/config"; // must be first: loads .env before other modules read process.env
 import { rankJobsNode } from '../../nodes/rankJobsNode';
 import { AgentState } from '../../agent/state';
 
@@ -111,7 +112,7 @@ async function testRankJobs() {
             selectedJob: undefined,
             tailoredResume: undefined,
             gapAnalysis: undefined,
-            outputPath: undefined,
+            outputKey: undefined,
         };
         
         console.log('\n📋 Test Data:');

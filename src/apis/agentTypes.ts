@@ -10,7 +10,8 @@ export interface ExecutionState {
         selectedJob?: any;
         tailoredResume?: any;
         gapAnalysis?: any;
-        outputPath?: string;
+        /** S3 key of the generated resume. Never a URL: signed URLs are minted per request. */
+        outputKey?: string;
     },
     error?: string;
     startedAt: Date;

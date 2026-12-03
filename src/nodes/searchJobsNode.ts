@@ -1,24 +1,21 @@
 import { searchJobs } from "../tools/jobs/searchJobs";
+import { normalizeJobs } from "../tools/jobs/normalizeJobs";
 import { AgentState } from "../agent/state";
+import { logger } from "../utils/logger";
 
 export const searchJobsNode = async (state: typeof AgentState.State) => {
     const searchQuery = `${state.jobType} ${state.job} jobs in ${state.jobLocation}`
-    const jobs = await searchJobs(searchQuery)
+    const response = await searchJobs(searchQuery)
 
-    if (state.stateManager && state.threadId) {
-        const currentState = await state.stateManager.getState(state.threadId);
-        if (currentState) {
-            await state.stateManager.setState(state.threadId, {
-                ...currentState,
-                status: "searching_jobs",
-                currentNode: "searchJobs",
-                data: { ...currentState.data, jobResults: jobs.data },
-                updatedAt: new Date()
-            });
-        }
+    const { jobs, dropped } = normalizeJobs(response?.data?.jobs);
+    if (dropped > 0) {
+        logger.warn({ dropped }, "dropped jobs with missing title or description");
+    }
+    if (jobs.length === 0) {
+        throw new Error(`No usable jobs found for query: "${searchQuery}"`);
     }
 
     return {
-        jobResults: jobs.data
+        jobResults: jobs
     }
 };

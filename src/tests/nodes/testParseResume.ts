@@ -1,3 +1,4 @@
+import "dotenv/config"; // must be first: loads .env before other modules read process.env
 import { readFileSync } from 'fs';
 import { parseResumeNode } from '../../nodes/parseResumeNode';
 import { AgentState } from '../../agent/state';
@@ -21,10 +22,11 @@ async function testSingleResume(filePath: string, testName: string) {
             jobLocation: '',
             resumeData: undefined,
             jobResults: undefined,
+            rankedJobs: undefined,
             selectedJob: undefined,
             tailoredResume: undefined,
             gapAnalysis: undefined,
-            outputPath: undefined,
+            outputKey: undefined,
         };
         
         console.log('⏳ Parsing resume with LLM...');

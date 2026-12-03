@@ -10,7 +10,11 @@ export interface JSearchResponse {
         country: string;
         language: string;
     };
-    data: JSearchJob[];
+    // /search-v2 wraps the list in an object (v1 returned the array directly)
+    data: {
+        jobs: JSearchJob[];
+        cursor?: string;
+    };
 }
 
 export interface JSearchJob {
