@@ -26,5 +26,22 @@ check(jobs[0].responsibilities === undefined, "null list becomes undefined");
 check(JobResultsSchema.safeParse(jobs[0]).success, "result satisfies the state schema");
 check(normalizeJobs(undefined).jobs.length === 0, "non-array input yields no jobs");
 
+// Fields the UI reads must survive normalization
+const full = normalizeJobs([{
+    job_id: "abc", job_title: "Dev", job_description: "d", job_employment_type: "Full-time",
+    job_employment_types: ["FULLTIME", "CONTRACTOR"],
+    job_highlights: { Qualifications: ["TS", 5], Responsibilities: ["Build"], Junk: "nope" },
+}]).jobs[0];
+check(full.job_id === "abc", "job_id is kept");
+check(JSON.stringify(full.job_employment_types) === '["FULLTIME","CONTRACTOR"]', "job_employment_types is kept");
+check(JSON.stringify(full.job_highlights) === '{"Qualifications":["TS"],"Responsibilities":["Build"]}', "job_highlights kept, bad entries dropped");
+check(JobResultsSchema.safeParse(full).success, "job with highlights satisfies the state schema");
+
+const bare = normalizeJobs([{ job_title: "Dev", job_description: "d", job_employment_type: "Full-time", job_highlights: {} }]).jobs[0];
+check(JSON.stringify(bare.job_employment_types) === '["Full-time"]', "employment types fall back to the single type");
+check(JSON.stringify(bare.job_highlights) === "{}", "empty highlights stay an empty object");
+const none = normalizeJobs([{ job_title: "Dev", job_description: "d" }]).jobs[0];
+check(Array.isArray(none.job_employment_types) && none.job_employment_types.length === 0, "employment types is always an array");
+
 if (failures) { console.error(`${failures} check(s) failed`); process.exit(1); }
 console.log("\n✅ Job normalization verified");

@@ -9,19 +9,45 @@ const textList = z.preprocess(
     z.array(z.string()).optional()
 );
 
+// e.g. { Qualifications: [...], Responsibilities: [...] }. JSearch v2 often returns {}.
+const highlights = z.preprocess(
+    (v) => {
+        if (typeof v !== "object" || v === null || Array.isArray(v)) return undefined;
+        return Object.fromEntries(
+            Object.entries(v).flatMap(([key, list]) =>
+                Array.isArray(list)
+                    ? [[key, list.filter((x): x is string => typeof x === "string" && x.trim() !== "")]]
+                    : []
+            )
+        );
+    },
+    z.record(z.string(), z.array(z.string())).optional()
+);
+
+// Fields below job_apply_link are read by the UI (key, employment label, details dialog),
+// so they must survive normalization: zod objects drop any key not listed here.
 const JobSchema = z.object({
+    job_id: text,
     job_title: text,
     employer_name: text,
     employer_logo: text,
     employer_website: text,
     job_employment_type: text,
+    job_employment_types: textList,
     job_description: text,
     job_apply_link: text,
     job_location: text,
     job_salary_string: text,
+    job_highlights: highlights,
     qualifications: textList,
     responsibilities: textList,
-});
+}).transform((job) => ({
+    ...job,
+    // Always an array, so `job_employment_types[0]` in the UI can never throw
+    job_employment_types: job.job_employment_types?.length
+        ? job.job_employment_types
+        : job.job_employment_type ? [job.job_employment_type] : [],
+}));
 
 /**
  * Cleans raw JSearch results into jobs that satisfy our state schema.

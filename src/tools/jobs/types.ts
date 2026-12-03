@@ -18,11 +18,14 @@ export interface JSearchResponse {
 }
 
 export interface JSearchJob {
+    job_id: string;
     job_title: string;
     employer_name: string;
     employer_logo: string;
     employer_website: string;
     job_employment_type: string;
+    job_employment_types: string[];
+    job_highlights?: Record<string, string[]>;
     job_description: string;
     job_apply_link: string;
     job_location: string;

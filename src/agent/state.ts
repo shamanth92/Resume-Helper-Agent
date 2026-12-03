@@ -23,6 +23,9 @@ export const ResumeSchema = z.object({
 });
 
 export const JobResultsSchema = z.object({
+        job_id: z.string().optional(),
+        job_employment_types: z.array(z.string()).optional(),
+        job_highlights: z.record(z.string(), z.array(z.string())).optional(),
         job_title: z.string(),
         employer_name: z.string(),
         employer_logo: z.string(),
@@ -37,6 +40,9 @@ export const JobResultsSchema = z.object({
     }).optional()
 
 export const RankedJobSchema = z.object({
+        job_id: z.string().optional(),
+        job_employment_types: z.array(z.string()).optional(),
+        job_highlights: z.record(z.string(), z.array(z.string())).optional(),
         job_title: z.string(),
         employer_name: z.string(),
         employer_logo: z.string(),
